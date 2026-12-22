@@ -28,4 +28,14 @@
     <string name="home_retry">Retry</string>
     <string name="home_brand_description">ShivaLS Bank</string>
     <string name="home_balance_label">Available balance</string>
+    <string name="navigation_home">Home</string>
+    <string name="navigation_payments">Payments</string>
+    <string name="navigation_cards">Cards</string>
+    <string name="navigation_profile">Profile</string>
+    <string name="payments_placeholder">Payment services will be available here soon.</string>
+    <string name="cards_placeholder">Your cards will be available here soon.</string>
+    <string name="profile_title">Profile</string>
+    <string name="profile_name_label">Name</string>
+    <string name="profile_username_label">Username</string>
+    <string name="profile_email_label">Email</string>
 </resources>

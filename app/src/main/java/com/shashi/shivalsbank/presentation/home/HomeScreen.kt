@@ -93,8 +93,8 @@ fun HomeScreen(
     modifier: Modifier = Modifier
 ) {
     when (state) {
-        HomeUiState.Loading -> LoadingContent(modifier)
-        is HomeUiState.Error -> InitialErrorContent(state.error, onRetry, modifier)
+        HomeUiState.Loading -> HomeLoadingContent(modifier)
+        is HomeUiState.Error -> HomeErrorContent(state.error, onRetry, modifier)
         is HomeUiState.Content -> AccountSummaryContent(
             summary = state.summary,
             isRefreshing = state.isRefreshing,
@@ -105,7 +105,7 @@ fun HomeScreen(
 }
 
 @Composable
-private fun LoadingContent(modifier: Modifier = Modifier) {
+fun HomeLoadingContent(modifier: Modifier = Modifier) {
     val description = stringResource(R.string.home_loading_description)
     Box(modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
         CircularProgressIndicator(
@@ -121,7 +121,7 @@ private fun LoadingContent(modifier: Modifier = Modifier) {
 }
 
 @Composable
-private fun InitialErrorContent(
+fun HomeErrorContent(
     error: BankingError,
     onRetry: () -> Unit,
     modifier: Modifier = Modifier
