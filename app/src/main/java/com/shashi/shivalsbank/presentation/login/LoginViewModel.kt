@@ -11,6 +11,7 @@ import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 
 @HiltViewModel
@@ -22,6 +23,7 @@ class LoginViewModel @Inject constructor(
     val uiState = _uiState.asStateFlow()
 
     fun onUsernameChanged(username: String) {
+        if (_uiState.value.isSubmitting) return
         _uiState.update {
             it.copy(
                 username = username,
@@ -32,6 +34,7 @@ class LoginViewModel @Inject constructor(
     }
 
     fun onPasswordChanged(password: String) {
+        if (_uiState.value.isSubmitting) return
         _uiState.update {
             it.copy(
                 password = password,
@@ -42,40 +45,58 @@ class LoginViewModel @Inject constructor(
     }
 
     fun onPasswordVisibilityChanged() {
+        if (_uiState.value.isSubmitting) return
         _uiState.update { it.copy(isPasswordVisible = !it.isPasswordVisible) }
     }
 
     fun onLoginClick() {
+        if (_uiState.value.isSubmitting) return
         val currentState = _uiState.value
+        _uiState.update { it.copy(isSubmitting = true, hasLoginRequestError = false) }
         viewModelScope.launch {
-            when (val result = loginUseCase(currentState.username, currentState.password)) {
-                LoginResult.Success -> {
-                    sessionManager.startSession()
-                    _uiState.update {
+            try {
+                when (val result = loginUseCase(currentState.username, currentState.password)) {
+                    LoginResult.Success -> {
+                        sessionManager.startSession()
+                        _uiState.update {
+                            it.copy(
+                                password = "",
+                                isPasswordVisible = false,
+                                isSubmitting = false,
+                                isUsernameRequiredError = false,
+                                isPasswordRequiredError = false,
+                                hasInvalidCredentialsError = false,
+                                hasLoginRequestError = false
+                            )
+                        }
+                    }
+
+                    is LoginResult.ValidationFailure -> _uiState.update {
                         it.copy(
-                            password = "",
-                            isPasswordVisible = false,
+                            isSubmitting = false,
+                            isUsernameRequiredError = CredentialField.USERNAME in result.missingFields,
+                            isPasswordRequiredError = CredentialField.PASSWORD in result.missingFields,
+                            hasInvalidCredentialsError = false,
+                            hasLoginRequestError = false
+                        )
+                    }
+
+                    LoginResult.InvalidCredentials -> _uiState.update {
+                        it.copy(
+                            isSubmitting = false,
                             isUsernameRequiredError = false,
                             isPasswordRequiredError = false,
-                            hasInvalidCredentialsError = false
+                            hasInvalidCredentialsError = true,
+                            hasLoginRequestError = false
                         )
                     }
                 }
-
-                is LoginResult.ValidationFailure -> _uiState.update {
-                    it.copy(
-                        isUsernameRequiredError = CredentialField.USERNAME in result.missingFields,
-                        isPasswordRequiredError = CredentialField.PASSWORD in result.missingFields,
-                        hasInvalidCredentialsError = false
-                    )
-                }
-
-                LoginResult.InvalidCredentials -> _uiState.update {
-                    it.copy(
-                        isUsernameRequiredError = false,
-                        isPasswordRequiredError = false,
-                        hasInvalidCredentialsError = true
-                    )
+            } catch (cancellation: CancellationException) {
+                _uiState.update { it.copy(isSubmitting = false) }
+                throw cancellation
+            } catch (_: Exception) {
+                _uiState.update {
+                    it.copy(isSubmitting = false, hasLoginRequestError = true)
                 }
             }
         }

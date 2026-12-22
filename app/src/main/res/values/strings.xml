@@ -6,9 +6,11 @@
     <string name="login_username_required">Enter your username.</string>
     <string name="login_password_required">Enter your password.</string>
     <string name="login_invalid_credentials">The username or password is incorrect.</string>
+    <string name="login_request_error">Sign in is temporarily unavailable. Please try again.</string>
     <string name="login_show_password">Show</string>
     <string name="login_hide_password">Hide</string>
     <string name="login_button">Sign in</string>
+    <string name="login_submitting">Signing in…</string>
     <string name="login_logo_description">ShivaLS Bank logo</string>
     <string name="home_welcome">Welcome, %1$s</string>
     <string name="home_username">Username: %1$s</string>

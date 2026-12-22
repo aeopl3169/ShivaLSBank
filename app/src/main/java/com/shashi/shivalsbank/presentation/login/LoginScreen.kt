@@ -106,6 +106,7 @@ fun LoginScreen(
             value = state.username,
             onValueChange = onUsernameChanged,
             modifier = Modifier.fillMaxWidth(),
+            enabled = !state.isSubmitting,
             label = { Text(stringResource(R.string.login_username_label)) },
             singleLine = true,
             isError = state.isUsernameRequiredError,
@@ -130,6 +131,7 @@ fun LoginScreen(
             modifier = Modifier
                 .fillMaxWidth()
                 .focusRequester(passwordFocusRequester),
+            enabled = !state.isSubmitting,
             label = { Text(stringResource(R.string.login_password_label)) },
             singleLine = true,
             isError = state.isPasswordRequiredError,
@@ -144,7 +146,10 @@ fun LoginScreen(
                 PasswordVisualTransformation()
             },
             trailingIcon = {
-                TextButton(onClick = onPasswordVisibilityChanged) {
+                TextButton(
+                    onClick = onPasswordVisibilityChanged,
+                    enabled = !state.isSubmitting
+                ) {
                     Text(
                         stringResource(
                             if (state.isPasswordVisible) {
@@ -180,6 +185,18 @@ fun LoginScreen(
             )
         }
 
+        if (state.hasLoginRequestError) {
+            Spacer(Modifier.height(12.dp))
+            Text(
+                text = stringResource(R.string.login_request_error),
+                color = MaterialTheme.colorScheme.error,
+                style = MaterialTheme.typography.bodyMedium,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .semantics { liveRegion = LiveRegionMode.Polite }
+            )
+        }
+
         Spacer(Modifier.height(24.dp))
         Button(
             onClick = {
@@ -189,12 +206,21 @@ fun LoginScreen(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(52.dp),
+            enabled = !state.isSubmitting,
             colors = ButtonDefaults.buttonColors(
                 containerColor = navy,
                 contentColor = Color.White
             )
         ) {
-            Text(stringResource(R.string.login_button))
+            Text(
+                stringResource(
+                    if (state.isSubmitting) {
+                        R.string.login_submitting
+                    } else {
+                        R.string.login_button
+                    }
+                )
+            )
         }
     }
 }
