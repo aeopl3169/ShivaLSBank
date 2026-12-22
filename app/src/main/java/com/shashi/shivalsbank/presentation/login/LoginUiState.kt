@@ -7,7 +7,6 @@ data class LoginUiState(
     val isPasswordVisible: Boolean = false,
     val isUsernameRequiredError: Boolean = false,
     val isPasswordRequiredError: Boolean = false,
-    val hasInvalidCredentialsError: Boolean = false,
-    val isAuthenticated: Boolean = false
+    val hasInvalidCredentialsError: Boolean = false
 )
 

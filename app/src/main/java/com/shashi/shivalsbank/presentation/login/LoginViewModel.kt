@@ -2,6 +2,7 @@ package com.shashi.shivalsbank.presentation.login
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.shashi.shivalsbank.core.session.SessionManager
 import com.shashi.shivalsbank.domain.model.CredentialField
 import com.shashi.shivalsbank.domain.model.LoginResult
 import com.shashi.shivalsbank.domain.usecase.LoginUseCase
@@ -14,7 +15,8 @@ import kotlinx.coroutines.launch
 
 @HiltViewModel
 class LoginViewModel @Inject constructor(
-    private val loginUseCase: LoginUseCase
+    private val loginUseCase: LoginUseCase,
+    private val sessionManager: SessionManager
 ) : ViewModel() {
     private val _uiState = MutableStateFlow(LoginUiState())
     val uiState = _uiState.asStateFlow()
@@ -47,15 +49,17 @@ class LoginViewModel @Inject constructor(
         val currentState = _uiState.value
         viewModelScope.launch {
             when (val result = loginUseCase(currentState.username, currentState.password)) {
-                LoginResult.Success -> _uiState.update {
-                    it.copy(
-                        password = "",
-                        isPasswordVisible = false,
-                        isUsernameRequiredError = false,
-                        isPasswordRequiredError = false,
-                        hasInvalidCredentialsError = false,
-                        isAuthenticated = true
-                    )
+                LoginResult.Success -> {
+                    sessionManager.startSession()
+                    _uiState.update {
+                        it.copy(
+                            password = "",
+                            isPasswordVisible = false,
+                            isUsernameRequiredError = false,
+                            isPasswordRequiredError = false,
+                            hasInvalidCredentialsError = false
+                        )
+                    }
                 }
 
                 is LoginResult.ValidationFailure -> _uiState.update {

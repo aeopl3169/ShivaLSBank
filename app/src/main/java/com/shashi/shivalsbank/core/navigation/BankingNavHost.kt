@@ -7,15 +7,19 @@ import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.Icon
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.hilt.navigation.compose.hiltViewModel
-import androidx.compose.runtime.remember
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavController
 import androidx.navigation.NavDestination
 import androidx.navigation.NavDestination.Companion.hierarchy
@@ -26,29 +30,57 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.navigation
 import androidx.navigation.compose.rememberNavController
+import androidx.navigation.toRoute
 import com.shashi.shivalsbank.R
+import com.shashi.shivalsbank.presentation.accountdetails.AccountDetailsRoute
 import com.shashi.shivalsbank.presentation.cards.CardsScreen
 import com.shashi.shivalsbank.presentation.home.HomeRoute
 import com.shashi.shivalsbank.presentation.home.HomeViewModel
 import com.shashi.shivalsbank.presentation.login.LoginRoute
 import com.shashi.shivalsbank.presentation.payments.PaymentsScreen
 import com.shashi.shivalsbank.presentation.profile.ProfileRoute
+import com.shashi.shivalsbank.presentation.session.SessionViewModel
 
 @Composable
 fun BankingNavHost(
     navController: NavHostController = rememberNavController(),
     modifier: Modifier = Modifier
 ) {
+    val sessionViewModel: SessionViewModel = hiltViewModel()
+    val isAuthenticated by sessionViewModel.isAuthenticated.collectAsStateWithLifecycle()
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentDestination = backStackEntry?.destination
-    val isAuthenticated = currentDestination
+    val isInsideAuthenticatedGraph = currentDestination
         ?.hierarchy
         ?.any { it.hasRoute<AuthenticatedGraph>() } == true
+
+    LaunchedEffect(isAuthenticated, isInsideAuthenticatedGraph) {
+        if (isAuthenticated && !isInsideAuthenticatedGraph) {
+            navController.navigate(AuthenticatedGraph) {
+                popUpTo<LoginDestination> { inclusive = true }
+                launchSingleTop = true
+            }
+        } else if (!isAuthenticated && isInsideAuthenticatedGraph) {
+            navController.clearBackStack<AuthenticatedGraph>()
+            navController.clearBackStack<HomeDestination>()
+            navController.clearBackStack<PaymentsDestination>()
+            navController.clearBackStack<CardsDestination>()
+            navController.clearBackStack<ProfileDestination>()
+            navController.clearBackStack<AccountDetailsDestination>()
+            navController.navigate(LoginDestination) {
+                popUpTo<AuthenticatedGraph> { inclusive = true }
+                launchSingleTop = true
+            }
+        }
+    }
+
+    val showBottomNavigation = isAuthenticated && isInsideAuthenticatedGraph &&
+        currentDestination.matches<AccountDetailsDestination>().not()
 
     Scaffold(
         modifier = modifier,
         bottomBar = {
-            if (isAuthenticated) {
+            if (showBottomNavigation) {
                 BankingBottomNavigationBar(navController, currentDestination)
             }
         }
@@ -59,35 +91,61 @@ fun BankingNavHost(
             modifier = Modifier.padding(innerPadding)
         ) {
             composable<LoginDestination> {
-                LoginRoute(
-                    onAuthenticated = {
-                        navController.navigate(AuthenticatedGraph) {
-                            popUpTo<LoginDestination> { inclusive = true }
-                            launchSingleTop = true
-                        }
-                    }
-                )
+                LoginRoute()
             }
             navigation<AuthenticatedGraph>(startDestination = HomeDestination) {
                 composable<HomeDestination> { entry ->
-                    val graphEntry = remember(entry) {
-                        navController.getBackStackEntry<AuthenticatedGraph>()
+                    if (isAuthenticated) {
+                        val graphEntry = remember(entry) {
+                            navController.getBackStackEntry<AuthenticatedGraph>()
+                        }
+                        val homeViewModel: HomeViewModel = hiltViewModel(graphEntry)
+                        HomeRoute(
+                            onAccountSelected = { accountId ->
+                                navController.navigate(AccountDetailsDestination(accountId)) {
+                                    launchSingleTop = true
+                                }
+                            },
+                            viewModel = homeViewModel
+                        )
+                    } else {
+                        Box(Modifier.fillMaxSize())
                     }
-                    val homeViewModel: HomeViewModel = hiltViewModel(graphEntry)
-                    HomeRoute(viewModel = homeViewModel)
                 }
                 composable<PaymentsDestination> {
-                    PaymentsScreen()
+                    if (isAuthenticated) PaymentsScreen() else Box(Modifier.fillMaxSize())
                 }
                 composable<CardsDestination> {
-                    CardsScreen()
+                    if (isAuthenticated) CardsScreen() else Box(Modifier.fillMaxSize())
                 }
                 composable<ProfileDestination> { entry ->
-                    val graphEntry = remember(entry) {
-                        navController.getBackStackEntry<AuthenticatedGraph>()
+                    if (isAuthenticated) {
+                        val graphEntry = remember(entry) {
+                            navController.getBackStackEntry<AuthenticatedGraph>()
+                        }
+                        val homeViewModel: HomeViewModel = hiltViewModel(graphEntry)
+                        ProfileRoute(
+                            viewModel = homeViewModel,
+                            onLogout = sessionViewModel::clearSession
+                        )
+                    } else {
+                        Box(Modifier.fillMaxSize())
                     }
-                    val homeViewModel: HomeViewModel = hiltViewModel(graphEntry)
-                    ProfileRoute(viewModel = homeViewModel)
+                }
+                composable<AccountDetailsDestination> { entry ->
+                    if (isAuthenticated) {
+                        val graphEntry = remember(entry) {
+                            navController.getBackStackEntry<AuthenticatedGraph>()
+                        }
+                        val homeViewModel: HomeViewModel = hiltViewModel(graphEntry)
+                        AccountDetailsRoute(
+                            accountId = entry.toRoute<AccountDetailsDestination>().accountId,
+                            viewModel = homeViewModel,
+                            onBack = { navController.popBackStack() }
+                        )
+                    } else {
+                        Box(Modifier.fillMaxSize())
+                    }
                 }
             }
         }

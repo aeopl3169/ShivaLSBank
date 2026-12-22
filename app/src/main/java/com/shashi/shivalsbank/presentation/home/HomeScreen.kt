@@ -54,6 +54,7 @@ import java.util.Locale
 /** Stateful route that connects Home UI to the shared ViewModel. */
 @Composable
 fun HomeRoute(
+    onAccountSelected: (String) -> Unit,
     modifier: Modifier = Modifier,
     viewModel: HomeViewModel = hiltViewModel()
 ) {
@@ -75,6 +76,7 @@ fun HomeRoute(
             state = uiState,
             onRetry = viewModel::retry,
             onRefresh = viewModel::refresh,
+            onAccountSelected = onAccountSelected,
             modifier = Modifier.fillMaxSize()
         )
         SnackbarHost(
@@ -90,6 +92,7 @@ fun HomeScreen(
     state: HomeUiState,
     onRetry: () -> Unit,
     onRefresh: () -> Unit,
+    onAccountSelected: (String) -> Unit,
     modifier: Modifier = Modifier
 ) {
     when (state) {
@@ -99,6 +102,7 @@ fun HomeScreen(
             summary = state.summary,
             isRefreshing = state.isRefreshing,
             onRefresh = onRefresh,
+            onAccountSelected = onAccountSelected,
             modifier = modifier
         )
     }
@@ -156,6 +160,7 @@ private fun AccountSummaryContent(
     summary: AccountSummary,
     isRefreshing: Boolean,
     onRefresh: () -> Unit,
+    onAccountSelected: (String) -> Unit,
     modifier: Modifier = Modifier
 ) {
     PullToRefreshBox(
@@ -216,7 +221,10 @@ private fun AccountSummaryContent(
                 )
             }
             items(summary.accounts, key = { it.accountId }) { account ->
-                AccountCard(account)
+                AccountCard(
+                    account = account,
+                    onClick = { onAccountSelected(account.accountId) }
+                )
             }
         }
     }
@@ -226,6 +234,7 @@ private fun AccountSummaryContent(
 @Composable
 fun AccountCard(
     account: BankAccount,
+    onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val backgroundColor = colorResource(
@@ -244,6 +253,7 @@ fun AccountCard(
     )
 
     Card(
+        onClick = onClick,
         modifier = modifier.fillMaxWidth(),
         shape = RoundedCornerShape(20.dp),
         colors = CardDefaults.cardColors(
@@ -289,7 +299,7 @@ fun AccountCard(
     }
 }
 
-private fun formatGbp(amountInPence: Long): String {
+internal fun formatGbp(amountInPence: Long): String {
     val formatter = NumberFormat.getCurrencyInstance(Locale.UK).apply {
         currency = Currency.getInstance("GBP")
     }

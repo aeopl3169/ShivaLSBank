@@ -20,3 +20,6 @@ data object CardsDestination
 @Serializable
 data object ProfileDestination
 
+@Serializable
+data class AccountDetailsDestination(val accountId: String)
+

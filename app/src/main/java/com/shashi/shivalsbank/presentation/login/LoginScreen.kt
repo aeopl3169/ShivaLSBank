@@ -21,7 +21,6 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -47,15 +46,8 @@ import com.shashi.shivalsbank.R
 
 /** Stateful route that connects the login UI to its ViewModel. */
 @Composable
-fun LoginRoute(
-    onAuthenticated: () -> Unit,
-    viewModel: LoginViewModel = hiltViewModel()
-) {
+fun LoginRoute(viewModel: LoginViewModel = hiltViewModel()) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-
-    LaunchedEffect(uiState.isAuthenticated) {
-        if (uiState.isAuthenticated) onAuthenticated()
-    }
 
     LoginScreen(
         state = uiState,
