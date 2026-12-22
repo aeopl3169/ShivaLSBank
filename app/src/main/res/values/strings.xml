@@ -10,5 +10,22 @@
     <string name="login_hide_password">Hide</string>
     <string name="login_button">Sign in</string>
     <string name="login_logo_description">ShivaLS Bank logo</string>
-    <string name="home_placeholder_message">You are signed in. Your home screen is coming soon.</string>
+    <string name="home_welcome">Welcome, %1$s</string>
+    <string name="home_username">Username: %1$s</string>
+    <string name="home_email">Email: %1$s</string>
+    <string name="home_accounts_title">My Accounts</string>
+    <string name="home_current_account">Current Account</string>
+    <string name="home_savings_account">Savings Account</string>
+    <string name="home_credit_card">Credit Card</string>
+    <string name="home_loading_description">Loading your account summary</string>
+    <string name="home_error_title">We could not load your account summary.</string>
+    <string name="home_error_network">Check your internet connection and try again.</string>
+    <string name="home_error_timeout">The request took too long. Please try again.</string>
+    <string name="home_error_http">The service is temporarily unavailable. Please try again.</string>
+    <string name="home_error_invalid_response">We could not read the account information. Please try again.</string>
+    <string name="home_error_empty_customer">No customer information was returned. Please try again.</string>
+    <string name="home_error_unexpected">Something went wrong. Please try again.</string>
+    <string name="home_retry">Retry</string>
+    <string name="home_brand_description">ShivaLS Bank</string>
+    <string name="home_balance_label">Available balance</string>
 </resources>
